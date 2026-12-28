@@ -2,7 +2,7 @@
 
 context:
   version: "2.11.1"
-  build_number: 1
+  build_number: 2
   cuda_build_string: cuda${{ cuda_compiler_version | version_to_buildstring }}_
   string_prefix: ${{ "cpu_" if cuda_compiler_version == "None" else cuda_build_string }}
 
@@ -250,7 +250,7 @@ outputs:
             - 'tests_to_skip += " or test_cmuarctic_str"'
             # inaccurate on py!=3.11
             - 'tests_to_skip += " or test_amplitude_to_DB"'
-            - if: match(python, "==3.14")
+            - if: match(python, ">=3.14")
               then:
                 # somehow OOMs only on py3.14; possibly related to different default for multiprocessing
                 - 'tests_to_skip += " or (TestWav2Vec2Model and test_quantize)"'
@@ -266,6 +266,9 @@ outputs:
             # We don't build with sox, but this test fails with
             # RuntimeError: TorchAudio is not built with sox extension. Please build TorchAudio with libsox support.
             - 'tests_to_skip += " or test_torchscript_fails"'
+            # PyTorch 2.15 torch/autograd/function.py:43 `input_grad_buffers(self) -> tuple[torch.Tensor | None, ...]`
+            # fails legacy TorchScript parsing when compiling DifferentiableFIR/DifferentiableIIR
+            - 'tests_to_skip += " or (torchscript_consistency_cpu_test and (test_allpass or test_band_with_noise or test_band_without_noise or test_bandpass_with_csg or test_bandpass_without_csg or test_bandreject or test_bass or test_deemph or test_equalizer or test_filtfilt or test_highpass or test_lfilter or test_lowpass or test_measure_loudness or test_perf_biquad_filtering or test_riaa or test_treble))"'
             - 'sys.exit(pytest.main(["-v", "test/torchaudio_unittest", "-k", f"not ({tests_to_skip})"]))'
 
 about:
